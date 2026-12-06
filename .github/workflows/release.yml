@@ -32,12 +32,25 @@ jobs:
         with:
           ref: ${{ env.RELEASE_TAG }}
       - uses: dtolnay/rust-toolchain@stable
-      - name: Verify version
-        shell: bash
+      - name: Set version from release tag
+        shell: pwsh
         run: |
-          version="$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)"
-          test "$RELEASE_TAG" = "v$version"
-          mkdir -p release-assets
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
+            throw "Invalid release tag: $env:RELEASE_TAG"
+          }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $manifest = Get-Content Cargo.toml -Raw
+          $manifestVersion = '(?m)^version = "[^"]+"(?=\r?$)'
+          $lock = Get-Content Cargo.lock -Raw
+          $lockVersion = '(?m)(^name = "easy-media-compress"\r?\n)version = "[^"]+"'
+          if ([regex]::Matches($manifest, $manifestVersion).Count -ne 1 -or
+              [regex]::Matches($lock, $lockVersion).Count -ne 1) {
+            throw 'Could not identify the application version in Cargo.toml and Cargo.lock.'
+          }
+          $versionLine = 'version = "' + $version + '"'
+          Set-Content Cargo.toml ($manifest -replace $manifestVersion, $versionLine) -NoNewline
+          Set-Content Cargo.lock ($lock -replace $lockVersion, ('${1}' + $versionLine)) -NoNewline
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
       - name: Build and test Windows packages
         if: runner.os == 'Windows'
         shell: pwsh

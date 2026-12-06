@@ -70,4 +70,4 @@ bash build-macos.sh
 
 The script packages the app and CLI and creates a disk image in `dist/macos-<arch>`. The disk image uses an ad hoc signature. Public distribution through Gatekeeper requires a Developer ID signature and notarization.
 
-To release, set the version in `Cargo.toml`, update `Cargo.lock`, then tag the matching commit with `v<version>`. The release workflow checks the version and builds the Windows Setup, portable ZIP and migration EXE, the two macOS disk images and the Linux archive. It publishes only after all builds succeed.
+To release, tag the commit with `v<major>.<minor>.<patch>` and push the tag. The workflow builds the app with the version from the tag and publishes the Windows, macOS, and Linux packages after all builds succeed.
